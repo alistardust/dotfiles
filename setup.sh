@@ -29,8 +29,9 @@ set -euo pipefail
 #   ./setup.sh --chatgpt                     # include OpenAI Codex CLI in the standard run
 #   ./setup.sh --shellgpt                    # include ShellGPT in the standard run
 #   ./setup.sh --google-workspace            # include Google Workspace MCP in the standard run
+#   ./setup.sh --docker                      # include Docker (Colima on macOS) in the standard run
 #
-# Sections: packages gnubin fonts tmux zsh vim alacritty wsl python cloud_tools keyd auto_cpufreq ddcutil copilot claude chatgpt shellgpt google_workspace copilot_skills
+# Sections: packages gnubin fonts tmux zsh vim alacritty wsl python cloud_tools docker keyd auto_cpufreq ddcutil copilot claude chatgpt shellgpt google_workspace copilot_skills
 
 # -- Helpers -------------------------------------------------------------------
 
@@ -141,7 +142,7 @@ OS="$(detect_os)"
 
 # -- Argument parsing ----------------------------------------------------------
 
-ALL_SECTIONS=(packages gnubin fonts tmux zsh vim alacritty wsl python cloud_tools keyd auto_cpufreq ddcutil copilot claude chatgpt shellgpt google_workspace copilot_skills)
+ALL_SECTIONS=(packages gnubin fonts tmux zsh vim alacritty wsl python cloud_tools docker keyd auto_cpufreq ddcutil copilot claude chatgpt shellgpt google_workspace copilot_skills)
 declare -A RUN
 for s in "${ALL_SECTIONS[@]}"; do RUN[$s]=true; done
 RUN[copilot]=false                                    # opt-in; use --copilot or --all
@@ -149,6 +150,7 @@ RUN[claude]=false                                     # opt-in; use --claude or 
 RUN[chatgpt]=false                                    # opt-in; use --chatgpt or --all
 RUN[shellgpt]=false                                   # opt-in; use --shellgpt or --all
 RUN[google_workspace]=false                            # opt-in; use --google-workspace or --all
+RUN[docker]=false                                      # opt-in; use --docker or --all
 RUN[copilot_skills]=false                              # opt-in; use --skills-work / --skills-home or --all
 if [[ "$OS" == "macos" ]]; then RUN[gnubin]=true; else RUN[gnubin]=false; fi  # macOS-only
 if [[ "$OS" == "wsl"   ]]; then RUN[wsl]=true;   else RUN[wsl]=false;   fi   # WSL-only
@@ -174,6 +176,7 @@ Options:
   --chatgpt           Include OpenAI Codex CLI setup (off by default)
   --shellgpt          Include ShellGPT setup (off by default)
   --google-workspace  Include Google Workspace MCP setup (off by default)
+  --docker            Include Docker: Colima on macOS, Docker Engine on Linux (off by default)
   --skills-work       Install Copilot skills for infrastructure/work profile
   --skills-home       Install Copilot skills for personal/home profile
   --all               Run all sections including AI CLIs and MCP servers
@@ -242,6 +245,7 @@ while [[ $# -gt 0 ]]; do
         --chatgpt) RUN[chatgpt]=true;                                    shift ;;
         --shellgpt) RUN[shellgpt]=true;                                  shift ;;
         --google-workspace) RUN[google_workspace]=true;                   shift ;;
+        --docker) RUN[docker]=true;                                      shift ;;
         --skills-work) RUN[copilot_skills]=true; SKILLS_PROFILE[work]=true; shift ;;
         --skills-home) RUN[copilot_skills]=true; SKILLS_PROFILE[home]=true; shift ;;
         --all)     for s in "${ALL_SECTIONS[@]}"; do RUN[$s]=true; done;
@@ -301,6 +305,7 @@ should_run alacritty     && dispatch alacritty
 should_run wsl           && dispatch wsl
 should_run python        && dispatch python
 should_run cloud_tools   && dispatch cloud_tools
+should_run docker        && dispatch docker
 should_run keyd          && dispatch keyd
 should_run auto_cpufreq  && dispatch auto_cpufreq
 should_run ddcutil       && dispatch ddcutil
