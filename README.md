@@ -4,6 +4,9 @@ Personal developer environment bootstrap for macOS, Ubuntu/Debian, Arch Linux,
 RHEL/Fedora, and WSL2 on Windows. Gets a new machine to a consistent, productive
 state with a single command.
 
+Keys and commands for everything set up here: [CHEATSHEET.md](CHEATSHEET.md)
+(one page), with full per-tool sheets in [docs/cheatsheets/](docs/cheatsheets/).
+
 ## Quick Start
 
 ```bash
