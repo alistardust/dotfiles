@@ -46,8 +46,9 @@ from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 
-DEFAULT_RESUME = Path.home() / "Documents" / "copilot-output" / "resume-draft.md"
-DEFAULT_OUTPUT_DIR = Path.home() / "Documents" / "copilot-output" / "tailored"
+AGENT_OUTPUT_DIR = Path.home() / "Documents" / "agent-output"
+DEFAULT_RESUME = AGENT_OUTPUT_DIR / "resume-draft.md"
+DEFAULT_OUTPUT_DIR = AGENT_OUTPUT_DIR / "tailored"
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("RESUME_TAILOR_MODEL", "qwen2.5:32b")
 

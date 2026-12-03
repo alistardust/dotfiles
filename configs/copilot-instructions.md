@@ -396,7 +396,7 @@ do not block the current task on it.
 
 ## Output Directories
 
-Agent-authored output goes under `~/Documents/copilot-output/`:
+Agent-authored output goes under `~/Documents/agent-output/`:
 
     work/<project-slug>/             work with no ticket
     work/tickets/<id>-<descriptor>/  ticket work (ops-8520-census)

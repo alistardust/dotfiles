@@ -169,7 +169,7 @@ resume-tailor -f md,pdf <source>                 # specific formats only
 | `RESUME_TAILOR_BACKEND` | *(auto-detect)* | Force backend: `ollama`, `anthropic`, `openai` |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama API endpoint |
 
-**Output directory:** `~/Documents/copilot-output/tailored/`
+**Output directory:** `~/Documents/agent-output/tailored/`
 
 **Setup:** Symlinked to `~/.local/bin/resume-tailor` (on PATH). Dependencies are
 managed automatically via `uv run --script` inline metadata on first invocation.

@@ -1,15 +1,15 @@
 ---
 name: output-filing
 description: 'Naming and filing rules for agent-authored output under
-  ~/Documents/copilot-output/. Use this skill whenever writing, saving, or
+  ~/Documents/agent-output/. Use this skill whenever writing, saving, or
   revising any file in that tree: choosing a project directory, naming an
   output file, writing a new draft or revision of an existing document, or
   saving a ticket description.'
 ---
 
-<!-- CROSS-TOOL NOTE: This skill applies identically in Copilot CLI and Claude
-     Code. The tree at ~/Documents/copilot-output/ is shared by both tools;
-     the name is historical, not tool-specific. -->
+<!-- CROSS-TOOL NOTE: This skill applies identically in Claude Code, Copilot
+     CLI and Codex. The tree at ~/Documents/agent-output/ is shared by all
+     three. -->
 
 # Output Filing
 
@@ -19,7 +19,7 @@ handle drafts and ticket descriptions.
 
 ## The tree
 
-    ~/Documents/copilot-output/
+    ~/Documents/agent-output/
       work/
         tickets/<ticket-id>-<descriptor>/
         <project-slug>/
@@ -36,8 +36,8 @@ guessing.
 already exists in that domain:
 
 ```bash
-ls ~/Documents/copilot-output/work/
-ls ~/Documents/copilot-output/personal/
+ls ~/Documents/agent-output/work/
+ls ~/Documents/agent-output/personal/
 ```
 
 If the work continues an existing project, write into that directory. Only
