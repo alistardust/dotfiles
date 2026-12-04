@@ -155,7 +155,12 @@ def parse_ledger(text: str) -> dict[str, object]:
 
     fields["state"] = " ".join(body.get("state", []))
     for name in ("blockers", "next"):
-        items = [ln.lstrip("- ").strip() for ln in body.get(name, []) if ln.startswith("-")]
+        lines = body.get(name, [])
+        items = [ln.lstrip("- ").strip() for ln in lines if ln.startswith("-")]
+        # where-were-we writes `next` as a plain paragraph, like `state`, and
+        # only blockers as bullets. Read a paragraph as one item.
+        if not items and name == "next" and " ".join(lines).strip():
+            items = [" ".join(lines).strip()]
         fields[name] = items[:MAX_LIST_ITEMS]
     return fields
 
