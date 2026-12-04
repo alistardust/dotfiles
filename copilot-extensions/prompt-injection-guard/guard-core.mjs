@@ -77,6 +77,8 @@ export const HIGH_PATTERNS = [
 export const SELF_PATH_PATTERNS = [
     /\.copilot\/extensions\/prompt-injection-guard/,
     /copilot-extensions\/prompt-injection-guard/,
+    /\.claude\/hooks\/claude-injection-guard/,
+    /configs\/hooks\/claude-injection-guard/,
 ];
 
 export function isSelfReference(cmd) {
