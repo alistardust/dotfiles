@@ -19,9 +19,15 @@ Reconstructs session state with sources shown, in 8 lines or fewer.
 ## Default flow
 
 ```bash
-S=~/.copilot/skills/where-were-we/scripts
+S=~/.claude/skills/where-were-we/scripts     # Claude Code
+S=~/.copilot/skills/where-were-we/scripts    # Copilot CLI
 python3 $S/wwm.py collect
 ```
+
+Set `S` for the host you are running in. The scripts detect the host
+themselves: Claude Code history comes from its session transcripts and the
+ledger lives in `~/.claude/session-files/<session-id>/`; Copilot history comes
+from its session store and the ledger lives in its session-state folder.
 
 Read the JSON. Then write one hedged prose sentence that orients without
 asserting any fact absent from `items`. If any item has `"source": "inf"`, the

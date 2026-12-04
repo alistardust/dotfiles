@@ -388,6 +388,14 @@ def _max_turn_index(session_id: str) -> int:
     asserted that turn 0 was already folded in and silently hid the first turn
     of the session.
     """
+    if wwm_session.runtime() == wwm_session.CLAUDE:
+        import wwm_claude_history
+        from wwm_history import StoreUnavailable
+
+        try:
+            return wwm_claude_history.last_turn_index(session_id)
+        except StoreUnavailable:
+            return -1
     path = wwm_session.store_path()
     if not path.exists():
         return -1

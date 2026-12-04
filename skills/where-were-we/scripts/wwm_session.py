@@ -8,6 +8,10 @@ import re
 from pathlib import Path
 
 ENV_SESSION = "COPILOT_AGENT_SESSION_ID"
+# Claude Code sets this in every Bash tool subprocess.
+ENV_SESSION_CLAUDE = "CLAUDE_CODE_SESSION_ID"
+COPILOT = "copilot"
+CLAUDE = "claude"
 # Session ids are opaque handles that land in a filesystem path. Anything that
 # can traverse or escape is rejected outright rather than sanitized, because a
 # "cleaned" id would silently read or write a different session's ledger, and
@@ -25,14 +29,38 @@ class InvalidSessionId(Exception):
 
 
 class UnsupportedRuntime(Exception):
-    """Raised when invoked outside Copilot CLI."""
+    """Raised when invoked outside Copilot CLI and Claude Code."""
 
 
 def copilot_home() -> Path:
     return Path(os.environ["HOME"]) / ".copilot"
 
 
+def claude_home() -> Path:
+    return Path(os.environ["HOME"]) / ".claude"
+
+
+def runtime() -> str | None:
+    """Which host's sessions to read: COPILOT, CLAUDE, or None.
+
+    A session variable decides first, because it says which host is actually
+    running this command. Without one (an explicit --session from a plain
+    shell), Copilot's layout wins over Claude Code's, which keeps the
+    behaviour Copilot had before Claude Code support existed.
+    """
+    if os.environ.get(ENV_SESSION_CLAUDE):
+        return CLAUDE
+    if os.environ.get(ENV_SESSION) or (copilot_home() / "session-state").is_dir():
+        return COPILOT
+    if (claude_home() / "projects").is_dir():
+        return CLAUDE
+    return None
+
+
 def store_path() -> Path:
+    """Copilot's session database, or Claude Code's transcript folder."""
+    if runtime() == CLAUDE:
+        return claude_home() / "projects"
     return copilot_home() / "session-store.db"
 
 
@@ -46,12 +74,14 @@ def resolve_session_id(explicit: str | None = None) -> str:
     """
     if explicit:
         return explicit
-    from_env = os.environ.get(ENV_SESSION)
+    env_name = ENV_SESSION_CLAUDE if runtime() == CLAUDE else ENV_SESSION
+    from_env = os.environ.get(env_name)
     if from_env:
         return from_env
     raise SessionUnknown(
         "No session ID available. Pass --session <id>, or run inside a "
-        f"Copilot CLI session where {ENV_SESSION} is set."
+        f"Copilot CLI or Claude Code session ({ENV_SESSION} or "
+        f"{ENV_SESSION_CLAUDE} is set there)."
     )
 
 
@@ -72,7 +102,7 @@ def session_dir(session_id: str) -> Path:
             "contain only letters, digits, dot, dash and underscore, and must "
             "start with a letter or digit."
         )
-    root = copilot_home() / "session-state"
+    root = session_root()
     path = root / session_id
     if root.resolve() not in path.resolve().parents:
         raise InvalidSessionId(
@@ -81,7 +111,21 @@ def session_dir(session_id: str) -> Path:
     return path
 
 
+def session_root() -> Path:
+    """Where per-session state lives for the running host.
+
+    Copilot: ~/.copilot/session-state/<id>/files/. Claude Code has no
+    per-session folder of its own, so these skills use
+    ~/.claude/session-files/<id>/.
+    """
+    if runtime() == CLAUDE:
+        return claude_home() / "session-files"
+    return copilot_home() / "session-state"
+
+
 def ledger_path(session_id: str) -> Path:
+    if runtime() == CLAUDE:
+        return session_dir(session_id) / "ledger.md"
     return session_dir(session_id) / "files" / "ledger.md"
 
 
@@ -102,6 +146,10 @@ def is_copilot_runtime() -> bool:
     return (
         bool(os.environ.get(ENV_SESSION)) or (copilot_home() / "session-state").is_dir()
     )
+
+
+def is_supported_runtime() -> bool:
+    return runtime() is not None
 
 
 def has_store() -> bool:

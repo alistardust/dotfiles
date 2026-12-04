@@ -20,10 +20,10 @@ import wwm_session
 
 
 def _require_runtime() -> None:
-    if not wwm_session.is_copilot_runtime():
+    if not wwm_session.is_supported_runtime():
         raise wwm_session.UnsupportedRuntime(
-            "Copilot session store not found. where-were-we supports Copilot "
-            "CLI only in v1; it will not read another tool's history."
+            "No Copilot CLI or Claude Code session found. where-were-we reads "
+            "only those two hosts' history."
         )
 
 

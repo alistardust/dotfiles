@@ -1,6 +1,9 @@
 # skills/where-were-we/scripts/wwm_history.py
 """Bounded, read-only reads of the Copilot session store.
 
+Under Claude Code every public read is answered by wwm_claude_history, which
+derives the same shapes from Claude Code's session transcripts.
+
 Every query is parameterized. The connection is read-only by URI so a bug here
 cannot corrupt the user's session history.
 """
@@ -34,6 +37,19 @@ SESSION_LIMIT = 10
 
 class StoreUnavailable(Exception):
     """Raised when the session store is missing or unreadable."""
+
+
+def _claude():
+    """The Claude Code backend when Claude Code is running, else None.
+
+    Imported lazily: wwm_claude_history imports this module for its
+    constants, so a top-level import would be circular.
+    """
+    if wwm_session.runtime() != wwm_session.CLAUDE:
+        return None
+    import wwm_claude_history
+
+    return wwm_claude_history
 
 
 def connect() -> sqlite3.Connection:
@@ -124,6 +140,9 @@ def _collect(rows: list[sqlite3.Row], budget: int, per_turn: int | None) -> list
 
 def max_turn_index(session_id: str) -> int:
     """Return the highest turn index for a session, or 0 if it has no turns."""
+    claude = _claude()
+    if claude:
+        return claude.max_turn_index(session_id)
     with _open() as conn:
         row = conn.execute(
             "SELECT MAX(turn_index) AS m FROM turns WHERE session_id = ?",
@@ -147,6 +166,9 @@ def session_exists(session_id: str) -> bool:
     freshly created session impossible to target with --session before its
     first turn was committed.
     """
+    claude = _claude()
+    if claude:
+        return claude.session_exists(session_id)
     with _open() as conn:
         row = conn.execute(
             "SELECT EXISTS(SELECT 1 FROM turns WHERE session_id = ?)"
@@ -158,6 +180,9 @@ def session_exists(session_id: str) -> bool:
 
 def earliest_turns(session_id: str, budget: int = BUDGET_ORIGIN) -> list[dict]:
     """Return the opening turns of a session, bounded by `budget`."""
+    claude = _claude()
+    if claude:
+        return claude.earliest_turns(session_id, budget)
     with _open() as conn:
         rows = conn.execute(
             "SELECT turn_index, user_message, assistant_response FROM turns"
@@ -174,6 +199,9 @@ def recent_turns(
     per_turn: int = RECENT_PER_TURN,
 ) -> list[dict]:
     """Return the newest turns of a session, oldest-first, bounded by `budget`."""
+    claude = _claude()
+    if claude:
+        return claude.recent_turns(session_id, budget, count, per_turn)
     with _open() as conn:
         rows = conn.execute(
             "SELECT turn_index, user_message, assistant_response FROM turns"
@@ -190,6 +218,9 @@ def turns_after(
     per_turn: int = RECENT_PER_TURN,
 ) -> list[dict]:
     """Return turns strictly newer than `after`, oldest-first."""
+    claude = _claude()
+    if claude:
+        return claude.turns_after(session_id, after, budget, per_turn)
     with _open() as conn:
         rows = conn.execute(
             "SELECT turn_index, user_message, assistant_response FROM turns"
@@ -212,6 +243,9 @@ def latest_checkpoint(session_id: str, budget: int = BUDGET_CHECKPOINT) -> dict 
     recent-turns slice. 44% of sessions have no checkpoint at all, and for those
     the recent turns are the only signal available.
     """
+    claude = _claude()
+    if claude:
+        return claude.latest_checkpoint(session_id, budget)
     with _open() as conn:
         row = conn.execute(
             "SELECT title, overview, next_steps, important_files FROM checkpoints"
@@ -233,6 +267,9 @@ def latest_checkpoint(session_id: str, budget: int = BUDGET_CHECKPOINT) -> dict 
 
 def session_files(session_id: str, limit: int = 8) -> list[str]:
     """Return the most recently touched file paths for a session."""
+    claude = _claude()
+    if claude:
+        return claude.session_files(session_id, limit)
     with _open() as conn:
         rows = conn.execute(
             "SELECT DISTINCT file_path FROM session_files WHERE session_id = ?"
@@ -248,6 +285,9 @@ def recent_sessions(
     now: str | None = None,
 ) -> list[dict]:
     """Return sessions updated within the last `days`, newest first."""
+    claude = _claude()
+    if claude:
+        return claude.recent_sessions(days, limit, now)
     anchor = f"{now} 00:00:00" if now else "now"
     with _open() as conn:
         rows = conn.execute(
@@ -262,6 +302,9 @@ def count_sessions_in_window(
     days: int = SESSION_WINDOW_DAYS, now: str | None = None
 ) -> int:
     """Return how many sessions were updated within the last `days`."""
+    claude = _claude()
+    if claude:
+        return claude.count_sessions_in_window(days, now)
     anchor = f"{now} 00:00:00" if now else "now"
     with _open() as conn:
         row = conn.execute(
