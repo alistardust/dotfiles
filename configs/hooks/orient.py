@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""sessionStart hook: emit a short orientation card for a resumed context.
+"""Session-start hook: emit a short orientation card for a resumed context.
+
+Runs under both Copilot CLI (sessionStart) and Claude Code (SessionStart). The
+host is told apart by its payload: Claude Code sends hook_event_name and a
+transcript_path, Copilot does not.
 
 Reads the most recent where-were-we ledger written for this working directory
 and injects Goal, Now, Blocked and Next as additionalContext, so a new session
@@ -26,9 +30,19 @@ MAX_LIST_ITEMS = 3
 SECONDS_PER_DAY = 86400
 
 
+# Set once the payload is read, so emit() answers in the right host's format.
+CLAUDE_HOST = False
+
+
 def emit(context: str | None = None) -> None:
     """Print hook output and exit. No context means stay silent."""
-    print(json.dumps({"additionalContext": context} if context else {}))
+    if not context:
+        print("{}")
+    elif CLAUDE_HOST:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "SessionStart", "additionalContext": context}}))
+    else:
+        print(json.dumps({"additionalContext": context}))
     sys.exit(0)
 
 
@@ -95,6 +109,31 @@ def find_ledger(home: Path, cwd: str, current_id: str) -> Path | None:
     return None
 
 
+def find_claude_ledger(transcript_path: str, current_id: str) -> Path | None:
+    """Newest ledger among Claude Code sessions in this directory.
+
+    Claude Code files every session for a working directory in one project
+    folder, the folder holding this session's transcript. The ledgers live in
+    ~/.claude/session-files/<session-id>/ledger.md, written by where-were-we.
+    """
+    if not transcript_path:
+        return None
+    folder = Path(transcript_path).parent
+    ledgers = Path.home() / ".claude" / "session-files"
+    try:
+        transcripts = sorted(folder.glob("*.jsonl"), key=lambda p: p.stat().st_mtime,
+                             reverse=True)
+    except OSError:
+        return None
+    for transcript in transcripts:
+        if transcript.stem == current_id:
+            continue
+        ledger = ledgers / transcript.stem / "ledger.md"
+        if ledger.exists():
+            return ledger
+    return None
+
+
 def parse_ledger(text: str) -> dict[str, object]:
     """Pull goal, state, blockers and next out of a where-were-we ledger."""
     fields: dict[str, object] = {}
@@ -154,15 +193,20 @@ def build_card(fields: dict[str, object], age_days: int) -> str | None:
 
 
 def main() -> None:
+    global CLAUDE_HOST
     payload = read_payload()
+    CLAUDE_HOST = "hook_event_name" in payload or "transcript_path" in payload
     if payload.get("source") not in (None, "startup", "resume", "new"):
         emit()
 
-    home = Path(os.environ.get("COPILOT_HOME") or Path.home() / ".copilot")
     cwd = str(payload.get("cwd") or os.getcwd())
     current_id = str(payload.get("sessionId") or payload.get("session_id") or "")
 
-    ledger = find_ledger(home, cwd, current_id)
+    if CLAUDE_HOST:
+        ledger = find_claude_ledger(str(payload.get("transcript_path") or ""), current_id)
+    else:
+        home = Path(os.environ.get("COPILOT_HOME") or Path.home() / ".copilot")
+        ledger = find_ledger(home, cwd, current_id)
     if ledger is None:
         emit()
 
