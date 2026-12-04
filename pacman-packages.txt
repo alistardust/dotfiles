@@ -17,6 +17,7 @@ make
 openssh
 python
 ripgrep
+sqlite
 tmux
 unzip
 tree
