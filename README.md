@@ -202,10 +202,11 @@ pass through unchanged so KDE system shortcuts continue to work.
 
 ### Virtual Desktops / Spaces
 
-[MACsimize6](https://github.com/Ubiquitine/MACsimize6) is installed as a KWin
-script. Fullscreening or maximising a window automatically moves it to its own
-dedicated virtual desktop (macOS Spaces behaviour); restoring the window returns
-it to the main desktop and removes the temporary one.
+[MACsimize6](https://github.com/Ubiquitine/MACsimize6) is a KWin script, installed
+by hand (setup does not install it). Fullscreening or maximising a window
+automatically moves it to its own dedicated virtual desktop (macOS Spaces
+behaviour); restoring the window returns it to the main desktop and removes the
+temporary one.
 
 Desktop switching shortcuts:
 
