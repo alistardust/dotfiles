@@ -247,3 +247,23 @@ install_gstack() {
         ok "gstack installed (${host_flag})."
     fi
 }
+
+# Symlink target to link, idempotently. An optional third argument "sudo"
+# creates the link as root, for system bin dirs.
+_link_tool() {
+    local target="$1" link="$2" as_root="${3:-}"
+    local -a ln_cmd=(ln -s)
+    [[ "$as_root" == "sudo" ]] && ln_cmd=(sudo ln -s)
+    if [[ "$(readlink "$link" 2>/dev/null)" == "$target" ]]; then
+        ok "${link} already links to ${target}"
+    elif [[ -e "$link" || -L "$link" ]]; then
+        warn "${link} exists and does not link to ${target}; leaving it." \
+            "Remove it and re-run to relink."
+        return 1
+    elif [[ "$DRY_RUN" != "true" && ! -x "$target" ]]; then
+        warn "${target} not found; cannot link ${link}"
+        return 1
+    else
+        run "${ln_cmd[@]}" "$target" "$link"
+    fi
+}
