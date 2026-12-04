@@ -73,15 +73,18 @@ detect_test_runner():
   if Cargo.toml: "cargo test"
   if go.mod: "go test ./..."
   if Makefile has "test" target: "make test"
-  else: ask_user("No test runner detected. Provide command or skip.")
+  else: ask_question("No test runner detected. Provide command or skip.")
 
 detect_coverage_tool():
   if jest: "npx jest --coverage --collectCoverageFrom='<changed_files>'"
   if pytest: "pytest --cov=<packages> --cov-branch --cov-report=json"
   if cargo: "cargo tarpaulin --files <changed>"
   if go: "go test -coverprofile=coverage.out ./..."
-  else: ask_user or skip with advisory
+  else: ask_question or skip with advisory
 ```
+
+`ask_question` means the question tool: `ask_user` in Copilot, `AskUserQuestion`
+in Claude Code.
 
 **Pass criteria:** Both line AND branch coverage meet tier threshold on changed
 files. If no coverage tool available, escalate as advisory (do not block on
@@ -313,6 +316,11 @@ The test gate can auto-fix specific finding types:
 | Tautological assertion | Replace with meaningful value assertion | mid |
 | Missing regression test | Generate failing-then-passing test from diff | frontier |
 | Low coverage (single branch) | Generate test targeting uncovered branch | mid |
+
+Dispatch fix agents with the subagent tool (`task` in Copilot, `Agent` in Claude
+Code). In Claude Code, pass `model: "opus"` for every fix agent, mid rows
+included: fix agents write test code, and Ali's Model Authority rule reserves
+code authorship for Opus-class models.
 
 **Cannot auto-fix (escalate immediately):**
 - Test architecture issues (shared mutable state)

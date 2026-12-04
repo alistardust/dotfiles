@@ -110,3 +110,9 @@ picking one reviewer. Autoplan runs all relevant reviewers sequentially.
 Invoke the chosen skill using the Skill tool. Pass `COMPLEXITY_TIER` from the
 conductor if available; it informs model selection for subagents the skill may
 dispatch. Let the skill run its own flow.
+
+In Claude Code, the suggested tiers map to the `Agent` tool's `model` value:
+frontier is `opus`, mid is `sonnet`, fast is `haiku`.
+Exception: any seat that writes or edits code uses `opus` whatever its
+tier. Ali's Model Authority rule reserves code authorship for Opus-class
+models; `sonnet` and `haiku` are for read-only or mechanical seats.

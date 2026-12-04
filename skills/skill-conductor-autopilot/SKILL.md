@@ -13,6 +13,30 @@ requires multi-phase orchestration. You manage the workflow state machine: creat
 state, execute phases sequentially, fire quality gates at transitions, pause at
 human checkpoints, and handle stuck states.
 
+## Host Mechanics
+
+This skill runs in both GitHub Copilot CLI and Claude Code. Terms used below:
+
+- **Question tool:** `ask_user` in Copilot, `AskUserQuestion` in Claude Code.
+- **Workflow state database:** the per-session SQLite database holding the tables
+  under State Persistence. In Copilot, run the SQL with the built-in `sql` tool.
+  Claude Code has no such tool: run the same statements with the `sqlite3` CLI
+  through `Bash`, against
+  `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/session.db`:
+
+  ```bash
+  : "${CLAUDE_CODE_SESSION_ID:?not set}"
+  db_dir="$HOME/.claude/session-files/$CLAUDE_CODE_SESSION_ID"
+  mkdir -p "$db_dir"
+  sqlite3 "$db_dir/session.db" <<'SQL'
+  SELECT workflow_id, current_phase FROM conductor_workflow;
+  SQL
+  ```
+
+  With `sqlite3`, replace each `?` placeholder with a SQL string literal, doubling
+  any single quote inside it. If a table does not exist yet, treat the query as
+  returning no rows.
+
 ## Activation Criteria (set by conductor)
 
 The conductor already determined:
@@ -74,6 +98,8 @@ The conductor already determined:
 
 ## State Persistence
 
+All tables live in the workflow state database (see Host Mechanics).
+
 ```sql
 CREATE TABLE IF NOT EXISTS conductor_workflow (
   workflow_id TEXT PRIMARY KEY,
@@ -113,12 +139,12 @@ CREATE TABLE IF NOT EXISTS routing_log (
 ## Initialization
 
 On activation:
-1. Create SQL tables if not exist
+1. Create SQL tables in the workflow state database if not exist
 2. Generate workflow_id (kebab-case: `feature-auth-system-20260609`)
 3. Insert workflow row with phases_json from template
 4. Present workflow to user:
    "Autopilot: [type] workflow. Phases: [list]. Checkpoints at: [list]."
-5. Use `ask_user` with choices: ["Proceed", "Modify phases", "Abort"]
+5. Use the question tool with choices: ["Proceed", "Modify phases", "Abort"]
 6. On approval: begin phase 1
 
 ## Phase Execution
@@ -164,8 +190,8 @@ Phase transitions are forward-only. These invariants prevent state manipulation:
 | BASELINE | `verification-before-completion` (run tests only) |
 | VERIFY | `verification-before-completion` |
 | QUALITY | `skill-conductor-quality` |
-| EXPLORE | Direct tools (grep, glob, view, bash) |
-| REPORT | Direct file creation |
+| EXPLORE | Direct tools (Copilot: `grep`, `glob`, `view`, `bash`; Claude Code: `Grep`, `Glob`, `Read`, `Bash`) |
+| REPORT | Direct file creation (Copilot: `create`; Claude Code: `Write`) |
 | SHIP | `finishing-a-development-branch` |
 
 ## Human Checkpoints
@@ -178,7 +204,7 @@ MUST pause at these boundaries. Never proceed without affirmative approval:
 | Ship Approval | QUALITY -> SHIP | Diff summary, advisory findings, verification status |
 | Stuck Escalation | 2x consecutive failure | Error context, what was tried, recovery options |
 
-Use `ask_user` at checkpoints. Choices: proceed, modify, abort.
+Use the question tool at checkpoints. Choices: proceed, modify, abort.
 
 ## "Show Me" at Approval Checkpoints
 
@@ -277,7 +303,8 @@ Branch: [branch_name]
 
 ## Session Recovery
 
-On session start, the conductor checks for active workflows:
+On session start, the conductor checks the workflow state database for active
+workflows:
 
 ```sql
 SELECT workflow_id, workflow_type, current_phase, status

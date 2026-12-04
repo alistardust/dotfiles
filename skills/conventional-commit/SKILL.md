@@ -38,7 +38,10 @@ trailers                    (Co-authored-by, etc.)
 - Subject line: imperative mood ("add", not "added"), no period at end.
 - Scope: optional but recommended for clarity (module, component, or area).
 - Breaking changes: append `!` after type/scope and add `BREAKING CHANGE:` footer.
-- Include `Co-authored-by` trailer when commits are AI-assisted.
+- Include `Co-authored-by` trailer when commits are AI-assisted. Use the
+  trailer for the agent in use: in Copilot, the one shown in the example
+  below; in Claude Code, the attribution line its session instructions
+  supply (for example `Co-Authored-By: Claude <noreply@anthropic.com>`).
 
 ## Examples
 

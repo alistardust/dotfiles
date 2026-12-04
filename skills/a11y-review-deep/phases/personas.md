@@ -74,7 +74,10 @@ Useful artifact forms:
 
 ## Parallel Dispatch Model
 
-Dispatch one explore agent per in-scope persona.
+Dispatch one explore agent per in-scope persona. In GitHub Copilot CLI that is
+the `task` tool with `agent_type: "explore"`; in Claude Code it is the `Agent`
+tool with `subagent_type: "Explore"`, with every persona's call in a single
+message so they run in parallel.
 
 Normal case:
 - dispatch all seven personas in parallel

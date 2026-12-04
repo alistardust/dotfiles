@@ -52,6 +52,9 @@ select_fix_model(findings):
     return "frontier"   # restructuring changes behavior
 ```
 
+In Claude Code, pass these as the `Agent` tool's `model` value: `haiku` for fast,
+`opus` for frontier.
+
 ## Ownership
 
 | Gate | Fix owner |
@@ -103,19 +106,24 @@ post-spec/post-plan gates are fully autonomous (no per-iteration checkpoint).
 
 ## Reviewer Adapter Contract
 
-Dispatch each reviewer as a **subagent** (not interactive) in the reporter seat.
-Use the reporter cost from the review gate's Model Dispatch Table.
+Dispatch each reviewer as a **subagent** (not interactive) in the reporter seat,
+with the subagent tool (`task` in Copilot, `Agent` in Claude Code). Use the
+reporter cost from the review gate's Model Dispatch Table.
 
 Adapter prompt pattern:
 1. Artifact content (or diff for MR gate)
 2. Request findings in normalized YAML schema, using `proposed_severity`
-3. "Do not ask questions. Do not use AskUser. Produce findings only."
+3. "Do not ask questions. Do not use a question tool (`ask_user` or
+   `AskUserQuestion`). Produce findings only."
 4. Reviewer's core evaluation criteria as context
 
 For ecosystem spread: distribute reviewer passes across available ecosystems. For
 doubled dispatch on security-critical reviewers: launch the same prompt to two
-ecosystems in parallel. Merge results by fingerprint before processing; clustering
-is non-destructive.
+ecosystems in parallel. In Claude Code the `Agent` tool runs Anthropic models
+only; reach another ecosystem through its own CLI via `Bash` where installed, and
+otherwise apply the reduced-coverage fallback in `skill-conductor` "Multi-Model
+Review". Merge results by fingerprint before processing; clustering is
+non-destructive.
 
 | Reviewer | Criteria focus |
 |----------|---------------|

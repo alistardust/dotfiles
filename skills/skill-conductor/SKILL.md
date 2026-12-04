@@ -13,6 +13,32 @@ For multi-phase work, activate autopilot. You do NOT do implementation work.
 
 **Supersedes `using-superpowers`.** Do not also invoke using-superpowers.
 
+## Host Mechanics
+
+This skill runs in both GitHub Copilot CLI and Claude Code. Terms used below:
+
+- **Question tool:** `ask_user` in Copilot, `AskUserQuestion` in Claude Code.
+- **Subagent tool:** `task` in Copilot, `Agent` in Claude Code.
+- **Workflow state database:** the per-session SQLite database holding the
+  `conductor_workflow`, `conductor_phase_log`, and `routing_log` tables (schema in
+  `skill-conductor-autopilot`). In Copilot, run the SQL with the built-in `sql`
+  tool. Claude Code has no such tool: run the same statements with the `sqlite3`
+  CLI through `Bash`, against
+  `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/session.db`:
+
+  ```bash
+  : "${CLAUDE_CODE_SESSION_ID:?not set}"
+  db_dir="$HOME/.claude/session-files/$CLAUDE_CODE_SESSION_ID"
+  mkdir -p "$db_dir"
+  sqlite3 "$db_dir/session.db" <<'SQL'
+  SELECT workflow_id FROM conductor_workflow LIMIT 1;
+  SQL
+  ```
+
+  With `sqlite3`, replace each `?` placeholder with a SQL string literal, doubling
+  any single quote inside it. If a table does not exist yet, treat the query as
+  returning no rows.
+
 ## Invariants (always active, never skipped)
 
 These are non-negotiable regardless of complexity, time pressure, or fast-path status.
@@ -226,13 +252,16 @@ These rules govern the entire skill-conductor system and all sub-skills:
 
 ## Session Recovery (check on session start)
 
+Run against the workflow state database (see Host Mechanics):
+
 ```sql
 SELECT workflow_id, workflow_type, current_phase, status
 FROM conductor_workflow WHERE status IN ('running', 'paused', 'stuck')
 ORDER BY updated_at DESC LIMIT 1;
 ```
 
-If active workflow found: present resume options via `ask_user`. Otherwise proceed.
+If active workflow found: present resume options via the question tool. Otherwise
+proceed.
 
 ## Complexity Assessment
 
@@ -280,10 +309,12 @@ If active workflow found: present resume options via `ask_user`. Otherwise proce
 | Confidence | Action |
 |------------|--------|
 | >= 0.8 | Auto-route. One-line explanation, invoke sub-skill. |
-| 0.5 - 0.79 | Propose route. Use `ask_user` for confirmation. |
+| 0.5 - 0.79 | Propose route. Use the question tool for confirmation. |
 | < 0.5 | Present options. Ask which layer. |
 
 ### Log routing decision
+
+Write to the workflow state database (see Host Mechanics):
 
 ```sql
 INSERT INTO routing_log (user_message_summary, detected_layer, confidence, routed_to, overridden)
@@ -410,9 +441,20 @@ Select by seat, not by topic. See "Multi-Model Review" above for canonical polic
 | Adjudicator | Frontier | Verifies against source; sets final severity |
 | Deterministic step (merge, scoring, classification) | No model | Rules and arithmetic only |
 
+In Claude Code, weights map to the subagent tool's `model` value: frontier is
+`opus`, mid is `sonnet`, fast is `haiku`.
+Exception: any seat that writes or edits code uses `opus` whatever its
+tier. Ali's Model Authority rule reserves code authorship for Opus-class
+models; `sonnet` and `haiku` are for read-only or mechanical seats.
+
 Ecosystems available for reporter spread: Anthropic, OpenAI, Google, and Microsoft
 (MAI). Sibling models within a single ecosystem do not count as cross-ecosystem
 coverage; they share training lineage and therefore blind spots.
+
+In Claude Code the subagent tool runs Anthropic models only. Reach another
+ecosystem only through that ecosystem's own CLI run via `Bash`, where one is
+installed; otherwise apply the reduced-coverage fallback under "Multi-Model
+Review".
 
 Refer to model families, never version numbers. The latest release of each family
 is always implied.
@@ -420,7 +462,7 @@ is always implied.
 ## Feedback Loop
 
 On session start (after recovery check), analyze routing corrections to improve
-future confidence scores:
+future confidence scores. Query the workflow state database (see Host Mechanics):
 
 ```sql
 SELECT detected_layer, corrected_to, COUNT(*) as corrections

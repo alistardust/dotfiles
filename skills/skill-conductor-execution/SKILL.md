@@ -189,3 +189,9 @@ for the primary skill invocation. Pass `COMPLEXITY_TIER` from the conductor if
 available; skills that spawn nested subagents use it for THOSE agent selections
 (e.g., fast tier for trivial sub-tasks within a parallel dispatch).
 Each Superpowers skill is self-contained with its own process and checkpoints.
+
+In Claude Code, the suggested tiers map to the `Agent` tool's `model` value:
+frontier is `opus`, mid is `sonnet`, fast is `haiku`.
+Exception: any seat that writes or edits code uses `opus` whatever its
+tier. Ali's Model Authority rule reserves code authorship for Opus-class
+models; `sonnet` and `haiku` are for read-only or mechanical seats.

@@ -325,9 +325,10 @@ Chat summary rules:
 
 ## Cleanup Instructions
 
-After writing the final report to `<session-folder>/files/`:
-- Delete `<session-folder>/scratch/a11y-review/` directory
-- The report in `files/` is the permanent artifact
+After writing the final report to `<session-files>` (the session files
+directory defined in the orchestrator's Invocation section, for either host):
+- Delete `<session-scratch>/a11y-review/` directory
+- The report in `<session-files>` is the permanent artifact
 
 Cleanup rules:
 - verify the report exists before deleting scratch data

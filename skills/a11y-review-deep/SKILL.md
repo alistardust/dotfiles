@@ -51,7 +51,7 @@ If Phase 1 determines there are no UI-relevant files in scope (e.g., the target 
 
 ## Internal Architecture
 
-This skill is an orchestrator. It resolves its own install location, then reads internal phase docs from `phases/` on demand.
+This skill is an orchestrator. It resolves its own install location (`~/.copilot/skills/a11y-review-deep/` in GitHub Copilot CLI, `~/.claude/skills/a11y-review-deep/` in Claude Code), then reads internal phase docs from `phases/` on demand.
 
 Required internal phase docs:
 - `phases/context.md`
@@ -92,9 +92,13 @@ Input:
 - Everything else is auto-detected or read from config
 
 Output:
-- `<session-folder>/files/a11y-review-deep-<repo>-<target-slug>-<date>.md`
+- `<session-files>/a11y-review-deep-<repo>-<target-slug>-<date>.md`
 
-Resolve `<session-folder>` from the `<session_context>` system block. Do not guess or hardcode it.
+Session directories, used throughout this skill and its phase docs:
+- `<session-files>`, the session files directory. In GitHub Copilot CLI this is `<session-folder>/files/`; resolve `<session-folder>` from the `<session_context>` system block. Do not guess or hardcode it. Claude Code has no built-in session folder, so use `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/` (Claude Code sets `CLAUDE_CODE_SESSION_ID` in every Bash command).
+- `<session-scratch>`, the session scratch directory. In GitHub Copilot CLI this is `<session-folder>/scratch/`. In Claude Code use `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/scratch/`.
+
+Create either directory with `mkdir -p` before the first write to it.
 
 Filename parts:
 - `<repo>`: repository basename
@@ -108,7 +112,7 @@ If no narrower scope was provided, use the repository root and a slug such as `r
 All state lives under:
 
 ```text
-<session-folder>/scratch/a11y-review/
+<session-scratch>/a11y-review/
 ```
 
 Create and maintain:
@@ -250,8 +254,8 @@ Phase 4 persona timeout rules:
 ## Orchestration Algorithm
 
 Follow this algorithm exactly:
-1. Resolve the session folder from `<session_context>`
-2. Create `<session-folder>/scratch/a11y-review/`
+1. Resolve `<session-files>` and `<session-scratch>` for the current host (see Invocation)
+2. Create `<session-scratch>/a11y-review/`
 3. Initialize `manifest.json`
 4. Detect repository root and target scope
 5. Check for `.a11y-review.yml`
@@ -268,10 +272,10 @@ Follow this algorithm exactly:
 16. Read `phases/patterns.md`, execute Phase 5, write `phase-5-patterns.md`
 17. Update manifest
 18. Read `phases/synthesis.md`, execute Phase 6, write `phase-6-synthesis.md`
-19. Write the final report to `files/`
+19. Write the final report to `<session-files>`
 20. Display the chat summary
 21. Confirm the final report exists
-22. Delete `scratch/a11y-review/`
+22. Delete `<session-scratch>/a11y-review/`
 
 The orchestrator must load phase docs one at a time and never read all phase docs in advance.
 
@@ -351,10 +355,14 @@ Before Phase 4:
 - Read only `phases/personas.md`
 
 Execution model:
-- Dispatch parallel explore subagents, one per in-scope population
+- Dispatch parallel explore subagents, one per in-scope population (in GitHub
+  Copilot CLI, the `task` tool with `agent_type: "explore"`; in Claude Code,
+  the `Agent` tool with `subagent_type: "Explore"`, all calls in one message)
 - These are reporter seats: any model is acceptable, and spreading them across
   ecosystems is preferable to running them all on one lineage. They propose
-  severity; Phase 6 adjudicates it.
+  severity; Phase 6 adjudicates it. In Claude Code the `Agent` tool's `model`
+  values (`opus`, `sonnet`, `haiku`) are all Anthropic, so all personas run on
+  one lineage there; say so in the Phase 4 output.
 - Use `populations_focus` from config when present
 - Pass Phase 1 context and helpful excerpts from Phases 2 and 3
 - Timeout each persona after 30 seconds
@@ -412,7 +420,8 @@ not set it. Synthesis must not simply inherit the highest or clearest proposal,
 because a merge step that quietly picks a winner is a single model making the
 final call while wearing the costume of a merge.
 
-- Use a frontier model for this phase.
+- Use a frontier model for this phase (Opus-class in Claude Code; if this
+  phase runs in an `Agent` subagent there, pass `model: "opus"`).
 - For every CRITICAL and HIGH finding, open the cited evidence and verify the
   claim against it. A persona's description of a barrier is a lead, not a fact.
 - Record the verdict per finding: confirmed, upgraded, downgraded, or rejected,
@@ -435,7 +444,7 @@ Deduplication rules:
 Write the final report to:
 
 ```text
-<session-folder>/files/a11y-review-deep-<repo>-<target-slug>-<date>.md
+<session-files>/a11y-review-deep-<repo>-<target-slug>-<date>.md
 ```
 
 The report must begin with YAML frontmatter containing:
@@ -481,8 +490,8 @@ Chat summary structure:
 Cleanup happens only after the final report is successfully written and verified.
 
 Steps:
-- Verify the report file exists in `files/`
-- Delete `<session-folder>/scratch/a11y-review/`
+- Verify the report file exists in `<session-files>`
+- Delete `<session-scratch>/a11y-review/`
 - Do not delete scratch data if report writing failed
 
 ## Output Quality Rules
@@ -500,7 +509,7 @@ Always follow these rules:
 
 The audit is complete only when all of the following are true:
 - Phase execution has reached Phase 6
-- A final report has been written to the session `files/` directory
+- A final report has been written to the session files directory (`<session-files>`)
 - The chat summary has been produced
 - Scratch state has been cleaned up after report verification
 

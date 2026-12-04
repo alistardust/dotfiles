@@ -44,17 +44,17 @@ If asked to fix code, complete the review first and then hand findings to a sepa
 
 **Input:** a target that resolves to a PR diff, file path, component path, or small directory of related UI files. If no explicit target is provided, default to the current working diff or the smallest obvious UI-focused scope available from context.
 
-**Output path:** `<session-folder>/files/a11y-review-<repo>-<branch-slug>-<date>.md`
+**Output path:** `<session-files>/a11y-review-<repo>-<branch-slug>-<date>.md`
 
 Filename fields:
-- `<session-folder>`: resolve from the `<session_context>` system block
+- `<session-files>`: the session files directory. In GitHub Copilot CLI this is `<session-folder>/files/`, with `<session-folder>` resolved from the `<session_context>` system block. Claude Code has no built-in session folder, so use `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/` (Claude Code sets `CLAUDE_CODE_SESSION_ID` in every Bash command) and create it with `mkdir -p` before writing.
 - `<repo>`: repository name
 - `<branch-slug>`: first useful words from the current branch after any prefix
 - `<date>`: YYYY-MM-DD
 
 Examples:
-- `.../files/a11y-review-dotfiles-main-2026-05-22.md`
-- `.../files/a11y-review-webapp-checkout-form-2026-05-22.md`
+- `<session-files>/a11y-review-dotfiles-main-2026-05-22.md`
+- `<session-files>/a11y-review-webapp-checkout-form-2026-05-22.md`
 
 For same-day reruns of the same repo and branch, overwrite the existing report. The latest run is authoritative. If the user provides a custom output path, use that instead. When invoked, proceed to Phase 1.
 

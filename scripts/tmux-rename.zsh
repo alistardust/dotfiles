@@ -121,7 +121,7 @@ _tmux_rename_compute_pane_title() {
 }
 
 _tmux_rename_update() {
-  # Check for manual name override (set by Copilot skill)
+  # Check for manual name override (set by the tmux-rename skill)
   local window_id
   window_id=$(tmux display-message -p '#{window_id}' 2>/dev/null)
   local manual_name

@@ -523,8 +523,10 @@ be bypassed. This is NOT a normal workflow; it requires:
    ticket. Validate via `gh issue view` or equivalent. Ticket must be currently
    open and have severity/priority indicating production impact.
 
-3. **Confirmation:** `ask_user`: "Emergency override requested. This bypasses ALL
-   quality gates. Findings will be logged as debt against [ticket]. Confirm? (yes/no)"
+3. **Confirmation:** ask with the question tool (`ask_user` in Copilot,
+   `AskUserQuestion` in Claude Code): "Emergency override requested. This
+   bypasses ALL quality gates. Findings will be logged as debt against [ticket].
+   Confirm? (yes/no)"
 
 4. **Dry-run findings capture:** All findings from a dry-run are logged as
    exemptions with 7-day expiry. These are immutable in the baseline file: they

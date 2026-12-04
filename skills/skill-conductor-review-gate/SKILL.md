@@ -42,7 +42,8 @@ Gate behavior scales with complexity:
 ## Model Dispatch Table
 
 Each reviewer runs as a subagent in the **reporter** seat: read-only, proposing
-findings and severities, never ruling. Final severity and blocking decisions
+findings and severities, never ruling. Dispatch subagents with the subagent tool
+(`task` in Copilot, `Agent` in Claude Code). Final severity and blocking decisions
 belong to the adjudicator seat (see `skill-conductor` "Multi-Model Review" for
 canonical policy).
 
@@ -65,6 +66,10 @@ cheapest-correct rule pick within them.
 | Fix agent (mechanical) | fast | No | Deterministic edits |
 | Fix agent (judgment) | frontier | No | Restructuring changes behavior |
 
+In Claude Code, these costs map to the `Agent` tool's `model` value: frontier is
+`opus`, mid is `sonnet`, fast is `haiku`. "Mid or better" means `sonnet` or
+`opus`.
+
 `code-audit` is not a single-pass reviewer. It orchestrates SAST tools, parallel
 AI reporter passes, and its own adjudication panel. Dispatch it as a skill and let
 it apply its internal rigor ladder; do not assign it a single model.
@@ -74,6 +79,11 @@ it apply its internal rigor ladder; do not assign it a single model.
 Ecosystems available: Anthropic, OpenAI, Google, and Microsoft (MAI). Sibling
 models within one ecosystem do not count as cross-ecosystem coverage; they share
 training lineage and therefore blind spots.
+
+In Claude Code the `Agent` tool runs Anthropic models only. Reach another
+ecosystem only through that ecosystem's own CLI run via `Bash`, where one is
+installed; otherwise apply the reduced-coverage fallback in `skill-conductor`
+"Multi-Model Review".
 
 Default to **spread**, not doubling. Distribute reviewer passes across available
 ecosystems round-robin: same subagent count, same cost, multiple lineages. Doubling
@@ -455,7 +465,8 @@ immediately instead of spending budget on the same blockers.
 cso, plan-eng-review, plan-ceo-review, plan-design-review,
 code-audit, a11y-review, a11y-review-deep
 ```
-Unlisted skills require `ask_user` confirmation before dispatch.
+Unlisted skills require confirmation through the question tool (`ask_user` in
+Copilot, `AskUserQuestion` in Claude Code) before dispatch.
 
 **Findings sanitization (all text fields, before fix or logging):**
 1. Path validation: `file` must be within `artifact_paths` (post-spec/post-plan)
@@ -489,7 +500,8 @@ cross_ecosystem: false
 | `cross_ecosystem` | Force on/off regardless of complexity |
 
 Precedence: remove, promote/demote, add.
-Required reviewers cannot be removed/demoted without `--skip-reviews` or `ask_user`.
+Required reviewers cannot be removed/demoted without `--skip-reviews` or explicit
+user confirmation through the question tool.
 
 ## Instrumentation
 

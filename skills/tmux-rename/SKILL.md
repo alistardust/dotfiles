@@ -97,6 +97,7 @@ directory to distinguish them:
 | pytest, jest, go test | "tests" |
 | tail -f, less +F | "logs" |
 | node (copilot) | "copilot" |
+| claude | "claude" |
 | ssh <host> | "<hostname>" |
 | python, ipython | "repl" |
 | Default | CWD relative to repo root |

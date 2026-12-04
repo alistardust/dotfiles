@@ -78,14 +78,20 @@ Issues: 0 | No issues found.
 ## Dispatch Instructions (for the main session model)
 
 When dispatching this skill as a subagent, use:
-- **Agent type:** `explore` (read-only, no side effects)
+- **Agent type:** `explore` (read-only, no side effects). In Claude Code this is
+  `subagent_type: "Explore"`.
 - **Model:** Use the fastest available model (capability tier: fast). This is a
   reporter seat, so a fast model is correct here: the human adjudicates every
   hunk before it is committed. Prefer an ecosystem other than the one that wrote
   the change, since a model reviewing its own lineage's output shares its blind
-  spots.
+  spots. In Claude Code the fast tier is `model: "haiku"`; the `Agent` tool
+  offers only Anthropic models, so the ecosystem preference cannot be met there.
 - **Prompt:** Include the diff hunk, file content, and repo context as described
-  in "Inputs Provided" above
-- **Invocation:** The main session dispatches this via the `task` tool with
-  `agent_type: "explore"`. This skill defines what the subagent should do,
-  not how it is loaded.
+  in "Inputs Provided" above. In Claude Code the subagent does not receive this
+  skill's text automatically, so also paste in the Review Scope, Rules, and
+  Output Format sections above.
+- **Invocation:** The main session dispatches this as a subagent: in GitHub
+  Copilot CLI via the `task` tool with `agent_type: "explore"`, in Claude Code
+  via the `Agent` tool with `subagent_type: "Explore"`, a short `description`,
+  and the `prompt` above. This skill defines what the subagent should do, not
+  how it is loaded.

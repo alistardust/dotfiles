@@ -39,6 +39,35 @@ This skill never modifies the target repository. Specifically:
 - It installs SAST tools into a temporary location (temp venv), not the project
 - It may install missing skills-hub skills globally (with user confirmation)
 
+## Host Mechanics
+
+This skill runs in GitHub Copilot CLI and in Claude Code. Where the hosts differ,
+the rest of this skill uses these terms:
+
+- **The question tool:** `ask_user` in Copilot, `AskUserQuestion` in Claude Code.
+- **The subagent tool:** the `task` tool in Copilot, the `Agent` tool in Claude
+  Code. Agent types map as follows: Copilot `agent_type: "general-purpose"` is
+  Claude Code `subagent_type: "general-purpose"`, and Copilot
+  `agent_type: "explore"` is Claude Code `subagent_type: "Explore"`. Copilot's
+  `name` maps to the `Agent` tool's `name`. Claude Code subagents run in the
+  background and report back with a completion notification, so there is no
+  `read_agent` step: issue every `Agent` call for a phase in a single message so
+  they run concurrently, and collect each result as its notification arrives.
+- **Model tiers:** the rigor ladder's fast, mid, and frontier weights are
+  `model: "haiku"`, `"sonnet"`, and `"opus"` on the Claude Code `Agent` tool.
+  Those are all Anthropic models: Claude Code's `Agent` tool cannot place a pass
+  in another ecosystem. When an ecosystem assignment below cannot be honored,
+  record the ecosystem that actually ran on every finding and state the reduced
+  spread in the report's methodology section.
+- **File tools:** `view`, `glob`, and `grep` in Copilot; `Read` (with `offset`
+  and `limit` for line ranges), `Glob`, and `Grep` in Claude Code.
+- **The session files directory:** in Copilot, `<session-folder>/files/`, where
+  `<session-folder>` is the path given in the `<session_context>` system block at
+  the start of the conversation. Claude Code has no built-in equivalent, so use
+  `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/` (Claude Code sets
+  `CLAUDE_CODE_SESSION_ID` in every Bash command) and create it with `mkdir -p`
+  before the first write. "Session files" below always means this directory.
+
 ## Seats and Proportional Rigor
 
 Canonical policy lives in `skill-conductor` ("Multi-Model Review"). The operational
@@ -173,7 +202,7 @@ ecosystems) is reserved for security-critical passes and for critical findings.
 **Input:** Optional `target_path` (defaults to repo root). Everything else is
 auto-detected.
 
-**Output:** Written to session files: `<session-folder>/files/audit-report-<repo>-<branch-slug>-<date>.md`
+**Output:** Written to session files: `<session-files>/audit-report-<repo>-<branch-slug>-<date>.md`
 
 The filename includes:
 - `<repo>`: repository name (e.g., `tachikoma`)
@@ -182,9 +211,11 @@ The filename includes:
 
 This ensures multiple audits in the same session (or across sessions) never overwrite each other.
 
-The session folder path is provided in the `<session_context>` system block at the
-start of the conversation. Use that path. The `files/` subdirectory is the standard
-location for persistent session artifacts.
+`<session-files>` is the session files directory defined in "Host Mechanics"
+above. In Copilot, the session folder path is provided in the `<session_context>`
+system block at the start of the conversation; use that path, whose `files/`
+subdirectory is the standard location for persistent session artifacts. In
+Claude Code, use `~/.claude/session-files/$CLAUDE_CODE_SESSION_ID/`.
 
 If the user specifies a custom output path (e.g., `--output ~/reports/audit.md`),
 use that instead of the session default.
@@ -263,7 +294,8 @@ frameworks, and tools are in use:
 | `.github/workflows/*.yml` | GitHub Actions CI |
 | `Dockerfile`, `docker-compose.yml` | Docker |
 
-Use `glob` and `view` to check for these files. Record all detected stacks.
+Use the file tools (`glob` and `view` in Copilot, `Glob` and `Read` in Claude
+Code) to check for these files. Record all detected stacks.
 
 **Coverage check (deterministic, required).** Manifest detection fails silently:
 a stack with no matching manifest in the table is simply never audited, and the
@@ -346,7 +378,8 @@ If LOC exceeds 100,000:
 > may take a while. Would you like to scope the audit to a specific directory, or
 > proceed with the full repo?"
 
-Use `ask_user` with choices: `["Proceed with full repo", "Scope to a subdirectory"]`
+Ask with the question tool (`ask_user` in Copilot, `AskUserQuestion` in Claude
+Code) with choices: `["Proceed with full repo", "Scope to a subdirectory"]`
 
 If the user chooses to scope, ask for the target path.
 
@@ -419,7 +452,8 @@ If any are missing, collect the missing skill names and inform the user:
 > reasoning passes: [comma-separated list]. Install them now with
 > `npx @skills-hub-ai/cli install [skill]`?"
 
-Use `ask_user` with choices: `["Yes, install them", "Skip AI reasoning passes"]`
+Ask with the question tool (`ask_user` in Copilot, `AskUserQuestion` in Claude
+Code) with choices: `["Yes, install them", "Skip AI reasoning passes"]`
 
 If installing, run the install commands. If skipped, note in the report methodology
 that those passes were unavailable.
@@ -434,7 +468,8 @@ on Phase 2 output; they read source code directly. Running Phases 2 and 3 in
 parallel saves 10-15 minutes on a typical audit. The orchestrator (you) should:
 
 1. Start all Phase 2 tool commands (bash, background)
-2. Immediately launch all Phase 3 sub-agents (task, background)
+2. Immediately launch all Phase 3 sub-agents (the subagent tool, background in
+   Copilot, one concurrent batch in Claude Code)
 3. Collect results from both as they complete
 4. Write intermediate summaries after both finish
 
@@ -603,11 +638,12 @@ After all tools complete, collect their outputs and proceed to Phase 4.
 ## Phase 3: AI Reasoning Passes (parallel with Phase 2)
 
 Dispatch skills-hub skills as sub-agents in parallel. Each skill runs autonomously
-against the repo. Use the `task` tool to launch each as a background agent:
+against the repo. Use the subagent tool (`task` in Copilot, `Agent` in Claude
+Code) to launch each as a background agent:
 
 ### Dispatch all four skills simultaneously
 
-Launch all four skills as background agents using the `task` tool. Replace
+Launch all four skills as background agents using the subagent tool. Replace
 `<REPO_PATH>` below with the actual absolute path to the repository root (from
 `git rev-parse --show-toplevel` or `pwd`).
 
@@ -615,7 +651,9 @@ All four occupy the **reporter** seat: read-only, proposing findings that Phase 
 adjudicates. Any model may fill a reporter seat.
 
 **Ecosystem assignment.** Spread the four passes round-robin across ecosystems
-(Anthropic, OpenAI, Google, MAI) using the `model` parameter on the `task` tool.
+(Anthropic, OpenAI, Google, MAI) using the `model` parameter on the subagent
+tool. In Claude Code that parameter selects only Anthropic tiers; see "Host
+Mechanics" for how to record the shortfall.
 Four passes across four lineages costs the same as four passes on one and covers
 markedly more ground, because models within an ecosystem share blind spots.
 
@@ -628,11 +666,15 @@ rather than being averaged away.
 Record the assigned ecosystem on every finding a pass emits.
 
 Each agent is launched with `agent_type="general-purpose"` and `mode="background"`.
-Use `read_agent` to collect results after all agents complete.
+Use `read_agent` to collect results after all agents complete. In Claude Code,
+launch them as four `Agent` calls in one message, with the `subagent_type`,
+`description`, and `prompt` given below (Copilot `agent_type` maps to
+`subagent_type` as listed in "Host Mechanics"); the results return to you
+directly, so there is no `read_agent` step.
 
 **Agent 1: CTO Review**
 
-Use the `task` tool:
+Use the subagent tool (Copilot parameters; see "Host Mechanics" for Claude Code):
 - `agent_type`: `"general-purpose"`
 - `mode`: `"background"`
 - `name`: `"cto-review-pass"`
@@ -641,7 +683,7 @@ Use the `task` tool:
 
 **Agent 2: Security Review**
 
-Use the `task` tool:
+Use the subagent tool (Copilot parameters; see "Host Mechanics" for Claude Code):
 - `agent_type`: `"general-purpose"`
 - `mode`: `"background"`
 - `name`: `"security-review-pass"`
@@ -650,7 +692,7 @@ Use the `task` tool:
 
 **Agent 3: Tech Debt**
 
-Use the `task` tool:
+Use the subagent tool (Copilot parameters; see "Host Mechanics" for Claude Code):
 - `agent_type`: `"general-purpose"`
 - `mode`: `"background"`
 - `name`: `"tech-debt-pass"`
@@ -659,7 +701,7 @@ Use the `task` tool:
 
 **Agent 4: Code Smell**
 
-Use the `task` tool:
+Use the subagent tool (Copilot parameters; see "Host Mechanics" for Claude Code):
 - `agent_type`: `"explore"`
 - `mode`: `"background"`
 - `name`: `"code-smell-pass"`
@@ -678,7 +720,8 @@ match. Do NOT read entire large files.
 Repository root: <REPO_PATH>
 
 Scan for these smells in order. For each, use the grep pattern provided, then
-read only the matching locations (view with line ranges, not full files):
+read only the matching locations (line-range reads: view in Copilot, Read with
+offset and limit in Claude Code), not full files:
 
 1. GOD CLASSES: find files >500 lines:
    find <REPO_PATH> -name '*.py' -o -name '*.ts' -o -name '*.js' | xargs wc -l | sort -rn | head -20
@@ -718,7 +761,8 @@ Wait for all four agents to complete, with **tiered timeouts:**
 | code-smell | 8 min | Grep-heavy explore agent; should finish fast |
 
 **Timeout handling:**
-- At the timeout, check agent status with `read_agent`.
+- At the timeout, check agent status with `read_agent`. Claude Code has no
+  status check: treat an agent whose result has not returned as still running.
 - If an agent is still running, give it 2 more minutes. If still running after
   timeout + 2 minutes, proceed without that agent's results.
 - Note timed-out agents in the methodology section: "Agent X timed out after N
@@ -786,7 +830,8 @@ data. Pass only the relevant summaries from `tool-scan-summary.md` and
 raw tool output. Also pass the `AUDIT_VENV` path (`$AUDIT_BIN`) in case a
 sub-agent needs to re-run radon or bandit on specific files for verification.
 
-Agent type selection:
+Agent type selection (Copilot `agent_type`; in Claude Code use the matching
+`subagent_type` from "Host Mechanics"):
 - **4a (Error Handling):** `agent_type="general-purpose"` (needs to read and reason
   about error paths in context).
 - **4b (Test Gaps):** `agent_type="explore"` (grep-heavy import scanning across many
@@ -810,7 +855,9 @@ Launch all three passes in parallel:
 - **4c (Complexity Deep Dive):** Pass the repo path, the radon CC top-20
   functions, and any coupling data from the CTO review summary.
 
-Collect results with `read_agent`. Timeouts scale with repo LOC:
+Collect results with `read_agent` (in Claude Code, launch the three `Agent`
+calls in one message and collect each result as it returns). Timeouts scale
+with repo LOC:
 
 | LOC range | Error Handling | Test Gaps | Complexity |
 |-----------|---------------|-----------|------------|
@@ -892,7 +939,8 @@ grep -rn "raise.*Error\|raise.*Exception" --include="*.py" <REPO_PATH> | grep -v
 # from None (intentional cause suppression)
 grep -rn "from None" --include="*.py" <REPO_PATH> | grep -v ".venv\|__pycache__"
 
-STEP 2: For each grep match, read ONLY 5-10 lines of context (view with line range).
+STEP 2: For each grep match, read ONLY 5-10 lines of context (a line-range read:
+view in Copilot, Read with offset and limit in Claude Code).
 Assess whether the pattern is actually dangerous based on:
 - Is this in state-modifying code? (CRITICAL if swallowed)
 - Is this at a boundary (entry point)? (HIGH if missing handler)
@@ -1043,21 +1091,23 @@ code and maintainability risks.
 
 **This pass uses `agent_type="general-purpose"`** because it needs to read function
 bodies and reason about structure. However, it MUST only read the specific functions
-identified by radon (using view with line ranges), not entire files.
+identified by radon (using line-range reads: `view` in Copilot, `Read` with
+`offset` and `limit` in Claude Code), not entire files.
 
 Use this structured prompt for the sub-agent:
 
 ```
 You are doing a complexity deep dive on this repository. Read ONLY the specific
-functions listed below (use view with line ranges). Do NOT read entire files.
+functions listed below (use line-range reads: view in Copilot, Read with offset
+and limit in Claude Code). Do NOT read entire files.
 
 Repository root: <REPO_PATH>
 
 RADON HOTSPOTS (top 20 by CC score, from Phase 2):
 <PASTE_RADON_TOP_20_HERE>
 
-STEP 1: For each of the top 10 hotspots, read ONLY that function (view the
-specific line range). Assess:
+STEP 1: For each of the top 10 hotspots, read ONLY that function (view, or Read
+in Claude Code, with the specific line range). Assess:
 - Nesting depth (count max indentation, flag if >= 4)
 - Multiple responsibilities (does it do >1 distinct thing?)
 - God function indicators (>50 lines, >5 params, >3 data sources)
@@ -1214,7 +1264,8 @@ SAST corroboration, per "Criticality classification" above. No model participate
 
 **Dispatch adjudicators per the rigor ladder.** Panel size and model weight follow
 criticality. Panels draw from different ecosystems. Adjudicators run as subagents
-in parallel.
+in parallel, through the subagent tool. Frontier weight is `model: "opus"` in
+Claude Code, where every panel seat is Anthropic; see "Host Mechanics".
 
 Adjudicator prompt pattern:
 ```
@@ -1400,10 +1451,14 @@ Round to the nearest integer.
 Determine the output path. The default is the session files directory:
 
 ```
-# Session folder is provided in <session_context> at conversation start.
+# Copilot: the session folder is provided in <session_context> at
+# conversation start.
 # Example: /Users/username/.copilot/session-state/<uuid>
 SESSION_FOLDER="<session-folder-from-context>"
 OUTPUT_DIR="$SESSION_FOLDER/files"
+# Claude Code: no session folder is provided; use this line instead.
+# OUTPUT_DIR="$HOME/.claude/session-files/$CLAUDE_CODE_SESSION_ID"
+mkdir -p "$OUTPUT_DIR"
 # Derive filename components
 REPO_NAME=$(basename "$(git -C "$TARGET_PATH" rev-parse --show-toplevel 2>/dev/null || echo "$TARGET_PATH")")
 BRANCH_RAW=$(git -C "$TARGET_PATH" branch --show-current 2>/dev/null || echo "main")
