@@ -13,8 +13,8 @@ The keys used most, on one page. Each heading links to the full sheet in
 | `n` / `C-h` | Next / previous window | `H` `J` `K` `L` | Resize pane |
 | `1` to `9` | Go to window | `z` | Zoom pane |
 | `,` | Rename window | `x` | Kill pane |
-| `s` / `w` | Pick session / window | `[` | Copy mode (`v`, `y`, `q`) |
-| `d` | Detach | `y` | Buffer to macOS clipboard |
+| `s` / `w` | Pick session / window | `[` | Copy mode (`v`, then `y` to clipboard) |
+| `d` | Detach | `y` | Buffer to clipboard |
 | `r` | Reload config | `?` | All keys |
 
 ## [zsh](docs/cheatsheets/zsh.md)

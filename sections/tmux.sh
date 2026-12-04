@@ -71,6 +71,12 @@ TMUX_PREFIX
 
     # Window navigation bindings + manual focus-events toggle (C-a F)
     # The toggle is a fallback for tools outside the ssh/aws wrappers.
+    # Copy mode also copies to the OS clipboard (pbcopy, xclip/xsel/wl-copy, or
+    # win32yank on WSL); gpakosz ships this switched off.
+    if grep -q '^tmux_conf_copy_to_os_clipboard=false$' "$conf"; then
+        run sed -i 's/^tmux_conf_copy_to_os_clipboard=false$/tmux_conf_copy_to_os_clipboard=true/' "$conf"
+    fi
+
     if ! grep -q "bind a last-window" "$conf"; then
         if [[ "$DRY_RUN" == "true" ]]; then
             printf '\e[2;37m  [dry] append bindings to %s\e[0m\n' "$conf"
@@ -125,6 +131,8 @@ verify_tmux() {
     grep -q "^bind n next-window" "$conf" 2>/dev/null && pass "bind n next-window set"          || fail "bind n next-window not set"
     grep -q "^bind F "            "$conf" 2>/dev/null && pass "bind F focus-events toggle set"  || fail "bind F focus-events toggle not set"
     grep -q "^set -g mouse on"    "$conf" 2>/dev/null && pass "mouse mode enabled"              || fail "mouse mode not enabled"
+    grep -q '^tmux_conf_copy_to_os_clipboard=true$' "$conf" 2>/dev/null \
+        && pass "copy to OS clipboard enabled" || fail "copy to OS clipboard not enabled"
     { grep -q "pane-border-format" "$conf" || grep -q 'pane_border_title="top"' "$conf"; } \
         2>/dev/null && pass "pane border titles configured" || fail "pane border titles not configured"
 }

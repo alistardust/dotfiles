@@ -2,7 +2,7 @@
 
 Base config is [gpakosz/.tmux](https://github.com/gpakosz/.tmux); the
 `tmux` section adds a few bindings to `~/.tmux.conf.local`. Every key below
-was read from the live key table (`tmux list-keys`) with this config loaded.
+was read from tmux's key table (`tmux list-keys`) with this config loaded.
 
 The prefix is **`C-a`**. `C-b` is unbound so it passes through to a nested or
 remote tmux. Press `C-a C-a` to send a literal `C-a` to the program inside.
@@ -31,8 +31,8 @@ Keys below are pressed after the prefix unless marked "no prefix".
 
 | Key | Action |
 |-----|--------|
-| `-` | Split, new pane below |
-| `_` | Split, new pane to the right |
+| `-` | Split, new pane below (opens in the current pane's directory) |
+| `_` | Split, new pane to the right (same) |
 | `h` `j` `k` `l` | Move to the pane left / down / up / right |
 | `H` `J` `K` `L` | Resize pane by 2 cells (repeatable) |
 | `z` | Zoom pane to full window and back |
@@ -70,21 +70,21 @@ one), unless you are already inside tmux or running under CI.
 | `v` | Start selection |
 | `V` | Select whole lines |
 | `C-v` | Toggle rectangle selection |
-| `y` or `Enter` | Copy selection into a tmux buffer and exit |
+| `y` or `Enter` | Copy selection to the system clipboard and a tmux buffer, then exit |
 | `/` / `?` | Search down / up |
 | `n` / `N` | Next / previous match |
 | `H` / `L` | Start / end of line |
 | `q` or `Escape` | Exit copy mode |
 | prefix `]` or prefix `p` | Paste |
-| prefix `y` | Copy the top tmux buffer to the macOS clipboard |
+| prefix `y` | Copy the most recent tmux buffer to the clipboard |
 | prefix `b` | List paste buffers |
 
 Scrolling up with the mouse wheel also enters copy mode, and dragging with the
 mouse selects and copies.
 
-Copying goes into tmux's own buffers. To get it into the macOS clipboard, press
-prefix `y` afterwards (`tmux_conf_copy_to_os_clipboard` is `false`, so copy mode
-does not do it for you).
+Copies reach the system clipboard because setup turns on
+`tmux_conf_copy_to_os_clipboard`: `pbcopy` on macOS, `xsel`, `xclip` or
+`wl-copy` on Linux. Prefix `y` copies the most recent tmux buffer again.
 
 ## Config and misc
 
