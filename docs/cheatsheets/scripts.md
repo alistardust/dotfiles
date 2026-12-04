@@ -1,7 +1,8 @@
 # Scripts and tools
 
-These live in the repo. Setup does not put them on PATH, so run them from
-there (or add your own link).
+The `python` section links `resume-tailor` and `clean_python_cache` into
+`~/.local/bin`, so they run from anywhere. The two music tools are Python
+packages installed from their own directories.
 
 ## scripts/resume-tailor
 

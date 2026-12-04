@@ -8,6 +8,9 @@
 # uv downloads a managed build when no matching interpreter is installed.
 BASE_PYTHON_VERSION="3.14"
 
+# Repo scripts the README documents as commands on PATH.
+REPO_SCRIPTS=(resume-tailor clean_python_cache)
+
 # Print a venv interpreter's major.minor version, e.g. "3.14".
 _venv_python_version() {
     "$1/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null
@@ -60,10 +63,21 @@ ensure_uv() {
     command_exists uv || [[ -x "$HOME/.local/bin/uv" ]] || { warn "uv not found after install"; return 1; }
 }
 
+# Linked after uv is installed, because resume-tailor runs via "uv run --script".
+_link_repo_scripts() {
+    local script
+    run mkdir -p "$HOME/.local/bin"
+    for script in "${REPO_SCRIPTS[@]}"; do
+        _link_tool "${SCRIPT_DIR}/scripts/${script}" "$HOME/.local/bin/${script}" \
+            || warn "could not link ${script} (continuing)"
+    done
+}
+
 section_python() {
     log "Setting up Python (uv + uv-virtualenvwrapper + base virtualenv)..."
 
     ensure_uv || return 1
+    _link_repo_scripts
 
     # uv-virtualenvwrapper provides a shell script; install as a uv tool
     if [[ ! -f "$HOME/.local/bin/uv-virtualenvwrapper.sh" ]]; then
@@ -140,6 +154,12 @@ verify_python() {
     [[ "$(_venv_python_version "$venv")" == "$BASE_PYTHON_VERSION" ]] \
         && pass "base venv is Python ${BASE_PYTHON_VERSION}" \
         || fail "base venv is not Python ${BASE_PYTHON_VERSION}"
+    local script
+    for script in "${REPO_SCRIPTS[@]}"; do
+        [[ "$(readlink "$HOME/.local/bin/$script" 2>/dev/null)" == "${SCRIPT_DIR}/scripts/${script}" ]] \
+            && pass "${script} linked into ~/.local/bin" \
+            || fail "${script} not linked into ~/.local/bin"
+    done
     local uv_bin="${HOME}/.local/bin/uv"
     local pkg
     for pkg in requests boto3 kubernetes rich ipython weasyprint cryptography prometheus_client paramiko; do
