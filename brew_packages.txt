@@ -1,11 +1,13 @@
 bash
 coreutils
 findutils
+fzf
 gawk
 gcc
 gcloud-cli
 gettext
 gh
+glow
 gnu-getopt
 gnu-indent
 gnu-sed
@@ -23,6 +25,7 @@ macvim
 node@22
 pkg-config
 readline
+ripgrep
 reattach-to-user-namespace
 tfenv
 tmux

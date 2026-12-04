@@ -219,6 +219,30 @@ export PATH="$PATH:${GOPATH:-$HOME/go}/bin"
 GO_PATH
 }
 
+# fzf's key bindings: C-r fuzzy history, C-t file picker, M-c fuzzy cd. The
+# customizations block only loads ~/.fzf.zsh, which package installs never
+# create. fzf 0.48+ prints its own integration; older distro builds ship the
+# bindings as a file (Debian/Ubuntu under doc/examples, Fedora under shell/).
+_zsh_append_fzf_bindings() {
+    _zsh_append_guarded_block "$1" fzf << 'FZF_BINDINGS'
+if command -v fzf &>/dev/null; then
+    if fzf --zsh &>/dev/null; then
+        source <(fzf --zsh)
+    else
+        for fzf_bindings in \
+            /usr/share/doc/fzf/examples/key-bindings.zsh \
+            /usr/share/fzf/shell/key-bindings.zsh; do
+            if [[ -f "$fzf_bindings" ]]; then
+                source "$fzf_bindings"
+                break
+            fi
+        done
+        unset fzf_bindings
+    fi
+fi
+FZF_BINDINGS
+}
+
 # Machine-local settings (for example the MON_* monitor overrides) go in
 # ~/.zshrc.local, which is never tracked. Appended last so it can override.
 _zsh_append_local_source() {
@@ -304,6 +328,7 @@ section_zsh() {
     _zsh_append_customizations "$zshrc"
     _zsh_append_gcloud_path "$zshrc"
     _zsh_append_go_path "$zshrc"
+    _zsh_append_fzf_bindings "$zshrc"
     _zsh_append_local_source "$zshrc"
     _zsh_install_tmux_rename_hook "$zshrc"
     _zsh_set_default_shell
@@ -330,7 +355,7 @@ verify_zsh() {
     [[ -f "$HOME/.config/zsh/hooks/tmux-rename.zsh" ]] && pass "tmux-rename hook installed"    || fail "tmux-rename hook not installed"
     grep -q "tmux-rename.zsh" "$zshrc"  && pass "tmux-rename hook sourced in .zshrc"           || fail "tmux-rename hook not sourced in .zshrc"
     local block
-    for block in gcloud go local; do
+    for block in gcloud go fzf local; do
         grep -qF "# >>> dotfiles ${block} <<<" "$zshrc" \
             && pass "${block} block present" \
             || fail "${block} block missing"

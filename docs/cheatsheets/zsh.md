@@ -8,17 +8,22 @@ to `~/.zshrc` (`# >>> dotfiles ... <<<`) instead of replacing the file.
 
 | Thing | Behaviour |
 |-------|-----------|
-| `C-r` | Incremental history search backward |
+| `C-r` | Fuzzy history search (fzf) |
+| `C-t` | Fuzzy-pick files and paste their paths (fzf) |
+| `M-c` | Fuzzy `cd` into a subdirectory (fzf) |
 | `$EDITOR` | `nvim` if installed, else `vim`; always `vim` over SSH |
 | tmux auto-attach | A new interactive shell attaches to tmux, or starts it |
 | `ssh` | Wrapper: turns tmux `focus-events` off while connected, then back on |
 | `aws sso login` | Same wrapper; every other `aws` subcommand passes straight through |
 | kubectl / helm | Shell completion, loaded only when the tool is installed |
-| pyenv, fzf | Loaded only when installed |
+| pyenv | Loaded only when installed |
 | `GPG_TTY` | Set, so `gpg` can prompt for a passphrase in the terminal |
 
 PATH additions: Homebrew's `bin` and `~/.gnubin` (GNU tools shadow the BSD ones
 on macOS), the Google Cloud SDK `bin` dirs, and `~/go/bin`.
+
+`~/.zshrc.local` is sourced last, for machine-local settings that should not
+be tracked.
 
 ## Git aliases (Oh My Zsh `git` plugin)
 

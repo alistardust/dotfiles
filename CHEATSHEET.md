@@ -1,7 +1,8 @@
 # Cheat sheet
 
 The keys used most, on one page. Each heading links to the full sheet in
-`docs/cheatsheets/`.
+`docs/cheatsheets/`. Read any of them in the terminal with `glow`, for example
+`glow ~/dotfiles/CHEATSHEET.md`.
 
 ## [tmux](docs/cheatsheets/tmux.md) (prefix `C-a`)
 
@@ -20,7 +21,7 @@ The keys used most, on one page. Each heading links to the full sheet in
 
 | Command | Action | Command | Action |
 |---------|--------|---------|--------|
-| `gst` | `git status` | `C-r` | Search history |
+| `gst` | `git status` | `C-r` | Fuzzy history search |
 | `gaa` | `git add --all` | `workon <venv>` | Activate a virtualenv |
 | `gcmsg "..."` | `git commit -m` | `mkvirtualenv <name>` | New virtualenv |
 | `gp` / `gl` | Push / pull | `deactivate` | Leave it |

@@ -6,6 +6,16 @@
 
 GH_APT_KEY_URL="https://cli.github.com/packages/githubcli-archive-keyring.gpg"
 GH_RPM_REPO_URL="https://cli.github.com/packages/rpm/gh-cli.repo"
+CHARM_APT_KEY_URL="https://repo.charm.sh/apt/gpg.key"
+CHARM_YUM_REPO_CONTENT='[charm]
+name=Charm
+baseurl=https://repo.charm.sh/yum/
+enabled=1
+gpgcheck=1
+gpgkey=https://repo.charm.sh/yum/gpg.key'
+# Not in every apt/dnf release (on RHEL they need EPEL), so each is installed
+# on its own and a missing one only warns instead of failing the batch.
+BEST_EFFORT_LINUX_PACKAGES=(fzf ripgrep)
 
 install_packages_macos() {
     if ! command_exists brew; then
@@ -52,6 +62,8 @@ install_packages_debian() {
     # shellcheck disable=SC2046
     run sudo apt-get install -y $(grep -v '^\s*#' "${SCRIPT_DIR}/apt-packages.txt" | xargs)
     install_gh_debian || warn "gh install failed (continuing)"
+    install_best_effort_packages apt-get
+    install_glow_debian || warn "glow install failed (continuing)"
 }
 
 install_packages_rhel() {
@@ -59,6 +71,52 @@ install_packages_rhel() {
     # shellcheck disable=SC2046
     run sudo "$mgr" install -y $(grep -v '^\s*#' "${SCRIPT_DIR}/dnf-packages.txt" | xargs)
     install_gh_rhel "$mgr" || warn "gh install failed (continuing)"
+    install_best_effort_packages "$mgr"
+    install_glow_rhel "$mgr" || warn "glow install failed (continuing)"
+}
+
+install_best_effort_packages() {
+    local mgr="$1" pkg
+    for pkg in "${BEST_EFFORT_LINUX_PACKAGES[@]}"; do
+        run sudo "$mgr" install -y "$pkg" \
+            || warn "${pkg} is not available from ${mgr} here (continuing; on RHEL enable EPEL)"
+    done
+}
+
+# glow is missing from older Debian/Ubuntu and from EPEL 9, so it comes from
+# Charm's own repo, set up the same way as GitHub's for gh.
+install_glow_debian() {
+    local keyring="/etc/apt/keyrings/charm.gpg"
+    local list="/etc/apt/sources.list.d/charm.list"
+    local key_file
+    if [[ -f "$list" ]]; then
+        ok "Charm apt repository already configured"
+    elif [[ "$DRY_RUN" == "true" ]]; then
+        printf '\e[2;37m  [dry] write %s and %s\e[0m\n' "$keyring" "$list"
+    else
+        key_file="$(mktemp)" || return 1
+        register_cleanup "$key_file"
+        curl -fsSL -o "$key_file" "$CHARM_APT_KEY_URL" || return 1
+        sudo mkdir -p -m 755 /etc/apt/keyrings || return 1
+        sudo gpg --dearmor --yes -o "$keyring" "$key_file" || return 1
+        # The list file is the idempotency guard, so write it only after the key.
+        printf 'deb [signed-by=%s] https://repo.charm.sh/apt/ * *\n' "$keyring" \
+            | sudo tee "$list" >/dev/null || return 1
+        sudo apt-get update -y || return 1
+    fi
+    run sudo apt-get install -y glow
+}
+
+install_glow_rhel() {
+    local mgr="$1" repo="/etc/yum.repos.d/charm.repo"
+    if [[ -f "$repo" ]]; then
+        ok "Charm yum repository already configured"
+    elif [[ "$DRY_RUN" == "true" ]]; then
+        printf '\e[2;37m  [dry] write %s\e[0m\n' "$repo"
+    else
+        printf '%s\n' "$CHARM_YUM_REPO_CONTENT" | sudo tee "$repo" >/dev/null || return 1
+    fi
+    run sudo "$mgr" install -y glow
 }
 
 # gh is installed from GitHub's own repo rather than the package lists: distro
@@ -146,7 +204,7 @@ verify_packages() {
         *) skip_check "unknown OS  - cannot verify packages" ;;
     esac
     local tool
-    for tool in gh go; do
+    for tool in gh go fzf rg glow; do
         command_exists "$tool" \
             && pass "${tool} installed" \
             || fail "${tool} not installed"

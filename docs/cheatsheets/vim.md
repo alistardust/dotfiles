@@ -35,7 +35,7 @@ Leader is `,`. Mappings below were checked against the loaded config.
 | `,+` | Zoom the current window and back |
 | `,<Tab>` | Switch between the last two files |
 | `,b` | Buffer list (Buffergator) |
-| `C-p` | Fuzzy file finder (`:Files`); only mapped when `fzf` is installed |
+| `C-p` | Fuzzy file finder (`:Files`, using ripgrep) |
 | `C-b` | Symbol outline (Tagbar) |
 | `C-u` | Undo tree |
 
