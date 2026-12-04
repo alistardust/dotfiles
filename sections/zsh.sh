@@ -180,17 +180,17 @@ _zsh_append_guarded_block() {
     local zshrc="$1" name="$2" content
     content="$(cat)"
     if grep -qF "# >>> dotfiles ${name} <<<" "$zshrc" 2>/dev/null; then
-        ok "${name} PATH block already present."
+        ok "${name} block already present."
         return 0
     fi
     if [[ "$DRY_RUN" == "true" ]]; then
-        printf '\e[2;37m  [dry] append %s PATH block to %s\e[0m\n' \
+        printf '\e[2;37m  [dry] append %s block to %s\e[0m\n' \
             "$name" "$zshrc"
         return 0
     fi
     printf '\n# >>> dotfiles %s <<<\n%s\n# <<< dotfiles %s <<<\n' \
         "$name" "$content" "$name" >> "$zshrc"
-    ok "${name} PATH block added."
+    ok "${name} block added."
 }
 
 # Covers every place sections/cloud_tools.sh can install the SDK; missing
@@ -217,6 +217,16 @@ _zsh_append_go_path() {
     _zsh_append_guarded_block "$1" go << 'GO_PATH'
 export PATH="$PATH:${GOPATH:-$HOME/go}/bin"
 GO_PATH
+}
+
+# Machine-local settings (for example the MON_* monitor overrides) go in
+# ~/.zshrc.local, which is never tracked. Appended last so it can override.
+_zsh_append_local_source() {
+    _zsh_append_guarded_block "$1" local << 'LOCAL_SOURCE'
+if [[ -f "$HOME/.zshrc.local" ]]; then
+    source "$HOME/.zshrc.local"
+fi
+LOCAL_SOURCE
 }
 
 _zsh_set_default_shell() {
@@ -294,6 +304,7 @@ section_zsh() {
     _zsh_append_customizations "$zshrc"
     _zsh_append_gcloud_path "$zshrc"
     _zsh_append_go_path "$zshrc"
+    _zsh_append_local_source "$zshrc"
     _zsh_install_tmux_rename_hook "$zshrc"
     _zsh_set_default_shell
     _zsh_set_default_editor
@@ -319,9 +330,9 @@ verify_zsh() {
     [[ -f "$HOME/.config/zsh/hooks/tmux-rename.zsh" ]] && pass "tmux-rename hook installed"    || fail "tmux-rename hook not installed"
     grep -q "tmux-rename.zsh" "$zshrc"  && pass "tmux-rename hook sourced in .zshrc"           || fail "tmux-rename hook not sourced in .zshrc"
     local block
-    for block in gcloud go; do
+    for block in gcloud go local; do
         grep -qF "# >>> dotfiles ${block} <<<" "$zshrc" \
-            && pass "${block} PATH block present" \
-            || fail "${block} PATH block missing"
+            && pass "${block} block present" \
+            || fail "${block} block missing"
     done
 }

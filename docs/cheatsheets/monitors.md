@@ -22,6 +22,5 @@ shows different ones, export `MON_MAIN_NUM` and `MON_TOP_NUM`. Export
 `MON_MAC_LAYOUT` as the output of `displayplacer list` and `mon-mac` will also
 restore your display arrangement.
 
-Put those exports in `~/.zshenv`. The setup comments and `monitor-setup.md`
-say `~/.zshrc.local`, but nothing sources that file yet, so values set there
-have no effect.
+Put those in `~/.zshrc.local` (create it if needed). It is machine-local,
+never tracked, and sourced last by `~/.zshrc`, so its values win.
