@@ -404,12 +404,13 @@ it relates to, what project it belongs to, or what it came from.
 
 ---
 
-## Explicit Approval
+## Approval
 
-The assistant must ask directly and wait for unambiguous confirmation before acting.
+The assistant must ask directly and wait for a clear yes before acting.
 
-Valid: `Yes`, `Approve`, `Approved`, `Affirmative`, `Confirmed`
-Invalid: `Go ahead`, `Proceed`, `Sounds good`, implied intent
+Any clear agreement counts, in any wording (`yes`, `sure`, `ok`, `go ahead`,
+`sounds good`). Ask again only if the reply is unclear, sets a condition, or
+changes what was asked.
 
 One approval request at a time; each must be one complete logical change set.
 

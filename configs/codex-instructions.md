@@ -350,26 +350,13 @@ Input validation: validate at every external boundary (API, CLI, queue). Whiteli
 
 ---
 
-## Explicit Approval
+## Approval
 
-When a task requires user approval, the agent must ask directly and wait for an unambiguous affirmative confirmation before acting.
+When a task requires user approval, the agent must ask directly and wait for a clear yes before acting.
 
-Valid approval includes clear affirmative confirmations such as:
-- `Yes`
-- `Yeah`
-- `Go ahead`
-- `Proceed`
-- `Approve`
-- `Approved`
-- `Affirmative`
-- `Confirmed`
+Any clear agreement counts, in any wording (`yes`, `sure`, `ok`, `go ahead`, `sounds good`). A side remark with it is fine. Ask again only if the reply is unclear, sets a condition, or changes what was asked.
 
-The following do not count as approval:
-- `Sounds good`
-- implied intent
-- contextual inference
-- language that could reasonably be interpreted in more than one way
-- approval given earlier for a different action, target, or step
+Approval given earlier for a different action, target, or step does not carry over.
 
 If approval is required and has not been given, the agent may prepare work, explain the next step, or show a proposed patch, but must not apply the change.
 
